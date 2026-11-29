@@ -4,13 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hệ Thống Điểm Danh Sinh Viên - ASP.NET Core Web API</title>
+    <!-- Thư viện biểu đồ & Xuất Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
         :root {
             --primary-color: #0056b3;
+            --primary-light: #e7f1ff;
             --success-color: #28a745;
             --warning-color: #ffc107;
             --danger-color: #dc3545;
-            --bg-color: #f4f6f9;
+            --bg-color: #f0f2f5;
         }
 
         body {
@@ -22,110 +26,275 @@
         }
 
         .container {
-            max-width: 950px;
+            max-width: 1050px;
             margin: 0 auto;
             background: white;
             padding: 25px;
-            border-radius: 10px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.08);
         }
 
-        h2 {
-            color: var(--primary-color);
-            text-align: center;
-            margin-bottom: 20px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        /* Thống kê nhanh */
-        .stats-bar {
+        /* Header Banner trực quan */
+        .app-header {
             display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(135deg, #0056b3 0%, #0088cc 100%);
+            color: white;
+            padding: 20px 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
             gap: 15px;
-            margin-bottom: 20px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-icon {
+            width: 54px;
+            height: 54px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+
+        .app-header h2 {
+            margin: 0;
+            font-size: 22px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .app-header p {
+            margin: 4px 0 0 0;
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* Khu vực Thống kê + Biểu đồ */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 22px;
+            align-items: center;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
         }
 
         .stat-card {
-            flex: 1;
-            padding: 12px;
-            border-radius: 6px;
-            background: #e9ecef;
-            text-align: center;
+            padding: 16px;
+            border-radius: 8px;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
             font-weight: bold;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
         }
 
-        .stat-card.total { border-left: 4px solid var(--primary-color); }
-        .stat-card.present { border-left: 4px solid var(--success-color); color: #155724; background: #d4edda; }
-        .stat-card.permission { border-left: 4px solid var(--warning-color); color: #856404; background: #fff3cd; }
-        .stat-card.absent { border-left: 4px solid var(--danger-color); color: #721c24; background: #f8d7da; }
+        .stat-card .num { font-size: 24px; }
+        .stat-card.total { border-left: 5px solid var(--primary-color); background: var(--primary-light); color: #004085; }
+        .stat-card.present { border-left: 5px solid var(--success-color); color: #155724; background: #d4edda; }
+        .stat-card.permission { border-left: 5px solid var(--warning-color); color: #856404; background: #fff3cd; }
+        .stat-card.absent { border-left: 5px solid var(--danger-color); color: #721c24; background: #f8d7da; }
+
+        .chart-box {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 10px;
+            height: 155px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
 
         /* Form thêm sinh viên & Tìm kiếm */
         .control-panel {
             display: flex;
             flex-wrap: wrap;
             gap: 10px;
-            margin-bottom: 20px;
+            margin-bottom: 16px;
             padding: 15px;
             background: #f8f9fa;
-            border-radius: 6px;
+            border-radius: 8px;
             border: 1px solid #e9ecef;
+            align-items: center;
         }
 
         .control-panel input, .control-panel select {
-            padding: 8px 12px;
+            padding: 9px 12px;
             border: 1px solid #ced4da;
-            border-radius: 4px;
+            border-radius: 6px;
             outline: none;
+            font-size: 14px;
+        }
+
+        .control-panel input:focus, .control-panel select:focus {
+            border-color: var(--primary-color);
         }
 
         .control-panel input[type="text"] { flex: 1; min-width: 140px; }
 
         .btn {
-            padding: 8px 16px;
+            padding: 9px 16px;
             border: none;
-            border-radius: 4px;
+            border-radius: 6px;
             cursor: pointer;
             font-weight: bold;
             transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
         }
 
         .btn-add { background: var(--primary-color); color: white; }
         .btn-add:hover { background: #004085; }
 
-        .btn-submit { background: var(--success-color); color: white; font-size: 16px; padding: 10px 24px; }
+        .btn-qr { background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.4); }
+        .btn-qr:hover { background: rgba(255,255,255,0.3); }
+
+        .btn-excel { background: #1e7e34; color: white; }
+        .btn-excel:hover { background: #155724; }
+
+        .btn-quick { background: #17a2b8; color: white; }
+        .btn-quick:hover { background: #117a8b; }
+
+        .btn-submit { background: var(--success-color); color: white; font-size: 15px; padding: 11px 24px; }
         .btn-submit:hover { background: #218838; }
 
-        .btn-delete { background: var(--danger-color); color: white; padding: 4px 8px; font-size: 12px; }
-        .btn-delete:hover { background: #c82333; }
+        .btn-delete { background: #fff0f1; color: var(--danger-color); border: 1px solid #f5c6cb; padding: 5px 10px; font-size: 12px; }
+        .btn-delete:hover { background: var(--danger-color); color: white; }
 
         /* Bảng danh sách */
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 10px;
         }
 
         th, td {
-            border: 1px solid #dee2e6;
+            border-bottom: 1px solid #dee2e6;
             padding: 12px;
             text-align: left;
+            vertical-align: middle;
         }
 
         th {
             background-color: var(--primary-color);
             color: white;
+            font-size: 14px;
         }
 
         tr:nth-child(even) { background-color: #f8f9fa; }
+        tr:hover { background-color: #eef5ff; }
 
-        select.status-select {
-            padding: 6px;
-            border-radius: 4px;
-            font-weight: bold;
+        /* Avatar sinh viên */
+        .student-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
+
+        .avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #dee2e6;
+        }
+
+        /* Select trạng thái có màu trực quan */
+        select.status-select {
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            border: 1px solid #ced4da;
+        }
+        select.status-CoMat { background: #d4edda; color: #155724; border-color: #c3e6cb; }
+        select.status-CoPhep { background: #fff3cd; color: #856404; border-color: #ffeeba; }
+        select.status-Vang { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+
+        /* Modal QR Code */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            max-width: 340px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        .modal-content img {
+            width: 220px;
+            height: 220px;
+            margin: 15px 0;
+            border: 1px solid #eee;
+            padding: 8px;
+            border-radius: 8px;
+        }
+
+        /* Toast thông báo */
+        #toast {
+            visibility: hidden;
+            min-width: 260px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 14px 20px;
+            position: fixed;
+            z-index: 1001;
+            right: 25px;
+            bottom: 25px;
+            font-size: 14px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        #toast.show { visibility: visible; animation: fadein 0.3s, fadeout 0.3s 2.7s; }
+        @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 25px; opacity: 1;} }
+        @keyframes fadeout { from {bottom: 25px; opacity: 1;} to {bottom: 0; opacity: 0;} }
 
         .footer {
             margin-top: 30px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
             text-align: center;
             font-size: 14px;
             color: #6c757d;
@@ -141,14 +310,44 @@
 <body>
 
 <div class="container">
-    <h2>ỨNG DỤNG ĐIỂM DANH SINH VIÊN</h2>
+    <!-- Header Banner -->
+    <div class="app-header">
+        <div class="header-left">
+            <div class="header-icon">🎓</div>
+            <div>
+                <h2>Hệ Thống Điểm Danh Sinh Viên</h2>
+                <p>ASP.NET Core Web API • Quản lý chuyên cần & Báo cáo trực tuyến</p>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-qr" onclick="openQRModal()">📱 Mã QR Điểm Danh</button>
+            <button class="btn btn-excel" onclick="exportExcel()">📊 Xuất Excel</button>
+        </div>
+    </div>
 
-    <!-- Thống kê nhanh -->
-    <div class="stats-bar">
-        <div class="stat-card total">Tổng số: <span id="countTotal">0</span></div>
-        <div class="stat-card present">Có mặt: <span id="countPresent">0</span></div>
-        <div class="stat-card permission">Có phép: <span id="countPermission">0</span></div>
-        <div class="stat-card absent">Vắng: <span id="countAbsent">0</span></div>
+    <!-- Thống kê + Biểu đồ hình ảnh -->
+    <div class="dashboard-grid">
+        <div class="stats-bar">
+            <div class="stat-card total">
+                <span>👥 Tổng số</span>
+                <span class="num" id="countTotal">0</span>
+            </div>
+            <div class="stat-card present">
+                <span>✅ Có mặt</span>
+                <span class="num" id="countPresent">0</span>
+            </div>
+            <div class="stat-card permission">
+                <span>📝 Có phép</span>
+                <span class="num" id="countPermission">0</span>
+            </div>
+            <div class="stat-card absent">
+                <span>❌ Vắng</span>
+                <span class="num" id="countAbsent">0</span>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="attendanceChart"></canvas>
+        </div>
     </div>
 
     <!-- Thanh công cụ thêm sinh viên -->
@@ -161,8 +360,8 @@
 
     <!-- Thanh lọc & tìm kiếm -->
     <div class="control-panel">
-        <label for="attDate"><strong>Ngày điểm danh:</strong></label>
-        <input type="date" id="attDate">
+        <label for="attDate"><strong>📅 Ngày:</strong></label>
+        <input type="date" id="attDate" onchange="loadAttendanceByDate()">
         
         <input type="text" id="searchInput" placeholder="🔍 Tìm theo tên hoặc Mã SV..." oninput="renderTable()">
         
@@ -172,24 +371,28 @@
             <option value="CoPhep">Có phép</option>
             <option value="Vang">Vắng</option>
         </select>
+
+        <button class="btn btn-quick" onclick="markAllPresent()">✓ Có mặt tất cả</button>
     </div>
 
     <!-- Bảng dữ liệu điểm danh -->
-    <table>
-        <thead>
-            <tr>
-                <th style="width: 50px;">STT</th>
-                <th>Mã SV</th>
-                <th>Họ và Tên</th>
-                <th>Lớp</th>
-                <th>Trạng Thái Điểm Danh</th>
-                <th style="width: 70px;">Thao tác</th>
-            </tr>
-        </thead>
-        <tbody id="studentList">
-            <!-- Dữ liệu JavaScript sẽ tự động xuất ra đây -->
-        </tbody>
-    </table>
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 50px; text-align: center;">STT</th>
+                    <th>Mã SV</th>
+                    <th>Sinh Viên</th>
+                    <th>Lớp</th>
+                    <th>Trạng Thái Điểm Danh</th>
+                    <th style="width: 80px; text-align: center;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody id="studentList">
+                <!-- Dữ liệu JavaScript tự động xuất ra đây -->
+            </tbody>
+        </table>
+    </div>
 
     <div style="text-align: right; margin-top: 20px;">
         <button class="btn btn-submit" onclick="saveAttendance()">💾 Lưu Điểm Danh</button>
@@ -201,24 +404,92 @@
     </div>
 </div>
 
+<!-- Cửa sổ hiển thị Mã QR Điểm Danh -->
+<div id="qrModal" class="modal" onclick="closeQRModal(event)">
+    <div class="modal-content">
+        <h3 style="margin-top: 0; color: #0056b3;">Quét Mã Điểm Danh</h3>
+        <p style="font-size: 13px; color: #666; margin-bottom: 5px;">Ngày: <strong id="qrDateText"></strong></p>
+        <img id="qrImage" src="" alt="QR Code Điểm Danh">
+        <p style="font-size: 12px; color: #888;">Sinh viên dùng camera điện thoại quét mã để xác nhận có mặt.</p>
+        <button class="btn btn-add" style="width: 100%; justify-content: center;" onclick="document.getElementById('qrModal').style.display='none'">Đóng</button>
+    </div>
+</div>
+
+<!-- Thông báo nổi -->
+<div id="toast"></div>
+
 <script>
-    // Danh sách sinh viên mẫu có đầy đủ dấu Tiếng Việt
-    let students = [
+    // Dữ liệu mặc định ban đầu
+    const defaultStudents = [
         { maSV: '050307', hoTen: 'Văn Toàn', lop: 'CNTT K16', trangThai: 'CoMat' },
         { maSV: '050308', hoTen: 'Nguyễn Văn An', lop: 'CNTT K16', trangThai: 'CoMat' },
         { maSV: '050309', hoTen: 'Trần Thị Bảo', lop: 'CNTT K16', trangThai: 'CoPhep' },
         { maSV: '050310', hoTen: 'Lê Hoàng Cường', lop: 'CNTT K16', trangThai: 'Vang' }
     ];
 
-    // Tự động gán ngày hiện tại cho ô chọn ngày
-    document.getElementById('attDate').valueAsDate = new Date();
+    let students = [];
+    let chartInstance = null;
 
-    // Cập nhật thẻ thống kê số lượng
+    // Gán ngày hiện tại
+    const dateInput = document.getElementById('attDate');
+    dateInput.valueAsDate = new Date();
+
+    // Hiển thị thông báo Toast
+    function showToast(message) {
+        const toast = document.getElementById('toast');
+        toast.innerText = message;
+        toast.className = 'show';
+        setTimeout(() => { toast.className = toast.className.replace('show', ''); }, 3000);
+    }
+
+    // Tải dữ liệu điểm danh theo ngày từ LocalStorage
+    function loadAttendanceByDate() {
+        const selectedDate = dateInput.value;
+        const savedData = localStorage.getItem('diemdanh_' + selectedDate);
+        if (savedData) {
+            students = JSON.parse(savedData);
+        } else {
+            // Lấy danh sách sinh viên chung nếu ngày đó chưa điểm danh
+            const baseList = localStorage.getItem('diemdanh_base_students');
+            students = baseList ? JSON.parse(baseList) : JSON.parse(JSON.stringify(defaultStudents));
+        }
+        renderTable();
+    }
+
+    // Cập nhật thống kê & Biểu đồ tròn
     function updateStats() {
-        document.getElementById('countTotal').innerText = students.length;
-        document.getElementById('countPresent').innerText = students.filter(s => s.trangThai === 'CoMat').length;
-        document.getElementById('countPermission').innerText = students.filter(s => s.trangThai === 'CoPhep').length;
-        document.getElementById('countAbsent').innerText = students.filter(s => s.trangThai === 'Vang').length;
+        const total = students.length;
+        const present = students.filter(s => s.trangThai === 'CoMat').length;
+        const permission = students.filter(s => s.trangThai === 'CoPhep').length;
+        const absent = students.filter(s => s.trangThai === 'Vang').length;
+
+        document.getElementById('countTotal').innerText = total;
+        document.getElementById('countPresent').innerText = present;
+        document.getElementById('countPermission').innerText = permission;
+        document.getElementById('countAbsent').innerText = absent;
+
+        // Vẽ biểu đồ Doughnut
+        const ctx = document.getElementById('attendanceChart').getContext('2d');
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Có mặt', 'Có phép', 'Vắng'],
+                datasets: [{
+                    data: [present, permission, absent],
+                    backgroundColor: ['#28a745', '#ffc107', '#dc3545'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { boxWidth: 12, font: { size: 12 } } }
+                }
+            }
+        });
     }
 
     // Hiển thị danh sách lên bảng
@@ -236,20 +507,28 @@
         });
 
         filtered.forEach((s, index) => {
+            // Tạo ảnh đại diện tự động từ tên sinh viên
+            const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(s.hoTen)}&background=0056b3&color=fff&size=64&bold=true`;
+
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td>${index + 1}</td>
+                <td style="text-align: center;">${index + 1}</td>
                 <td><strong>${s.maSV}</strong></td>
-                <td>${s.hoTen}</td>
+                <td>
+                    <div class="student-info">
+                        <img src="${avatarUrl}" alt="${s.hoTen}" class="avatar">
+                        <span>${s.hoTen}</span>
+                    </div>
+                </td>
                 <td>${s.lop}</td>
                 <td>
-                    <select class="status-select" onchange="changeStatus('${s.maSV}', this.value)">
-                        <option value="CoMat" ${s.trangThai === 'CoMat' ? 'selected' : ''}>Có mặt</option>
-                        <option value="CoPhep" ${s.trangThai === 'CoPhep' ? 'selected' : ''}>Có phép</option>
-                        <option value="Vang" ${s.trangThai === 'Vang' ? 'selected' : ''}>Vắng</option>
+                    <select class="status-select status-${s.trangThai}" onchange="changeStatus('${s.maSV}', this.value)">
+                        <option value="CoMat" ${s.trangThai === 'CoMat' ? 'selected' : ''}>✅ Có mặt</option>
+                        <option value="CoPhep" ${s.trangThai === 'CoPhep' ? 'selected' : ''}>📝 Có phép</option>
+                        <option value="Vang" ${s.trangThai === 'Vang' ? 'selected' : ''}>❌ Vắng</option>
                     </select>
                 </td>
-                <td>
+                <td style="text-align: center;">
                     <button class="btn btn-delete" onclick="deleteStudent('${s.maSV}')">Xóa</button>
                 </td>
             `;
@@ -264,8 +543,15 @@
         const student = students.find(s => s.maSV === maSV);
         if (student) {
             student.trangThai = newStatus;
-            updateStats();
+            renderTable();
         }
+    }
+
+    // Điểm danh nhanh tất cả có mặt
+    function markAllPresent() {
+        students.forEach(s => s.trangThai = 'CoMat');
+        renderTable();
+        showToast('Đã đánh dấu Có mặt cho toàn bộ lớp!');
     }
 
     // Thêm sinh viên mới
@@ -275,37 +561,76 @@
         const lop = document.getElementById('newLop').value.trim();
 
         if (!maSV || !hoTen) {
-            alert('Vui lòng nhập đầy đủ Mã sinh viên và Họ tên!');
+            showToast('⚠️ Vui lòng nhập đầy đủ Mã SV và Họ tên!');
             return;
         }
 
         if (students.some(s => s.maSV === maSV)) {
-            alert('Mã sinh viên này đã tồn tại trong danh sách!');
+            showToast('⚠️ Mã sinh viên này đã tồn tại!');
             return;
         }
 
         students.push({ maSV, hoTen, lop, trangThai: 'CoMat' });
+        localStorage.setItem('diemdanh_base_students', JSON.stringify(students));
         document.getElementById('newMaSV').value = '';
         document.getElementById('newHoTen').value = '';
         renderTable();
+        showToast(`✅ Đã thêm sinh viên ${hoTen}`);
     }
 
     // Xóa sinh viên
     function deleteStudent(maSV) {
         if (confirm('Bạn có chắc chắn muốn xóa sinh viên này khỏi danh sách?')) {
             students = students.filter(s => s.maSV !== maSV);
+            localStorage.setItem('diemdanh_base_students', JSON.stringify(students));
             renderTable();
+            showToast('🗑️ Đã xóa sinh viên khỏi danh sách');
         }
     }
 
-    // Thông báo lưu dữ liệu
+    // Lưu dữ liệu điểm danh
     function saveAttendance() {
-        const date = document.getElementById('attDate').value;
-        alert(`Đã lưu thành công dữ liệu điểm danh ngày ${date} cho ${students.length} sinh viên!`);
+        const date = dateInput.value;
+        localStorage.setItem('diemdanh_' + date, JSON.stringify(students));
+        showToast(`💾 Đã lưu dữ liệu điểm danh ngày ${date}!`);
     }
 
-    // Chạy render ngay khi tải trang
-    renderTable();
+    // Mở Modal QR Code
+    function openQRModal() {
+        const date = dateInput.value;
+        const qrContent = encodeURIComponent(`https://diem-danh-sinh-vien-iota.vercel.app/?ngay=${date}`);
+        document.getElementById('qrDateText').innerText = date;
+        document.getElementById('qrImage').src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${qrContent}`;
+        document.getElementById('qrModal').style.display = 'flex';
+    }
+
+    function closeQRModal(e) {
+        if (e.target.id === 'qrModal') {
+            document.getElementById('qrModal').style.display = 'none';
+        }
+    }
+
+    // Xuất báo cáo Excel
+    function exportExcel() {
+        const date = dateInput.value;
+        const dataToExport = students.map((s, idx) => ({
+            'STT': idx + 1,
+            'Mã Sinh Viên': s.maSV,
+            'Họ và Tên': s.hoTen,
+            'Lớp': s.lop,
+            'Ngày Điểm Danh': date,
+            'Trạng Thái': s.trangThai === 'CoMat' ? 'Có mặt' : (s.trangThai === 'CoPhep' ? 'Có phép' : 'Vắng')
+        }));
+
+        const ws = XLSX.utils.json_to_sheet(dataToExport);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'DiemDanh');
+        XLSX.writeFile(wb, `DiemDanh_${date}.xlsx`);
+        showToast('📊 Đang tải xuống file Excel...');
+    }
+
+    // Khởi chạy lần đầu
+    loadAttendanceByDate();
 </script>
 
 </body>
